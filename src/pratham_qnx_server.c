@@ -24,7 +24,8 @@
 
 #define PORT 8080
 #define BUFFER_SIZE 8192
-#define WEB_ROOT "web/index.html"
+#define WEB_ROOT "src/web/index.html"
+
 
 void log_qnx_system_info(void) {
 #ifdef __QNX__

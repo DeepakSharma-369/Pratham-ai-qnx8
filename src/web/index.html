@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRATHAM AI v2.0 - QNX 8.0 Grade-1 FLN App</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f0f4f8; margin: 0; padding: 16px; color: #1e293b; }
+    .container { max-width: 680px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; }
+    .badge { background: #0f172a; color: #38bdf8; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .btn { background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; margin: 4px; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-voice { background: #059669; }
+    .card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-top: 16px; text-align: center; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .opt-btn { background: #fff; border: 2px solid #94a3b8; border-radius: 12px; padding: 14px; font-size: 18px; font-weight: bold; cursor: pointer; }
+    .opt-btn:hover { border-color: #2563eb; background: #eff6ff; }
+    .cert { border: 4px double #ca8a04; background: #fefce8; padding: 20px; border-radius: 12px; text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h2 style="margin:0;">🚀 PRATHAM AI v2.0</h2>
+        <small>बुनियादी साक्षरता और गणित मिशन (Grade-1 FLN)</small>
+      </div>
+      <div>
+        <span class="badge">QNX 8.0 RTOS</span>
+        <button class="btn" onclick="toggleLang()">हिंदी / EN</button>
+      </div>
+    </div>
+
+    <div id="home-screen" class="card">
+      <h3>कक्षा 1 के लिए AI वॉइस-आधारित लर्निंग प्लेटफॉर्म</h3>
+      <p>1. वर्णमाला व ध्वनि (Phonics) | 2. मात्राएं (Matra) | 3. संख्या (1-100) | 4. गणित (+/-)</p>
+      <button class="btn" onclick="startQuiz()">सीखना शुरू करें (Start Learning) ➔</button>
+    </div>
+
+    <div id="quiz-screen" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; font-weight:bold;">
+        <span>⭐ Score: <span id="score">0</span></span>
+        <span>🚀 Question: <span id="q-num">1</span>/5</span>
+      </div>
+      <h1 id="q-visual" style="font-size:48px; margin:12px 0;">🍎</h1>
+      <h3 id="q-text">सवाल लोड हो रहा है...</h3>
+      <button class="btn btn-voice" onclick="speakQuestion()">🔊 सवाल सुनें (Listen)</button>
+      <div class="options" id="options-box"></div>
+      <p id="feedback" style="font-weight:bold; margin-top:12px;"></p>
+    </div>
+
+    <div id="cert-screen" class="cert" style="display:none;">
+      <h2>🏆🌟 मिशन सफलतापूर्वक पूरा हुआ!</h2>
+      <h3>PRATHAM AI CERTIFICATE</h3>
+      <p><strong>Student:</strong> Grade-1 Learner | <strong>Score:</strong> <span id="final-score">100</span></p>
+      <p><small>Powered by QNX Neutrino RTOS 8.0 • By Deepak Sharma, Yamuna Nagar, Haryana</small></p>
+      <button class="btn" onclick="window.print()">🖨 रिपोर्ट कार्ड प्रिंट करें</button>
+      <button class="btn" onclick="startQuiz()">🔄 अगला छात्र (Restart)</button>
+    </div>
+  </div>
+
+  <script>
+    let lang = 'hi';
+    let idx = 0, score = 0;
+    const questions = [
+      { v: '🍎', hi: 'सेब (Apple) का पहला अक्षर कौन सा है?', en: 'Which letter starts Apple?', opts: ['अ / A', 'क / K', 'म / M', 'प / P'], ans: 0 },
+      { v: '🐘', hi: 'हाथी (Elephant) किस अक्षर से शुरू होता है?', en: 'Which letter starts Elephant?', opts: ['ब / B', 'ह / E', 'स / S', 'त / T'], ans: 1 },
+      { v: '🔢', hi: '9 के बाद कौन सी संख्या आती है?', en: 'Which number comes after 9?', opts: ['8', '11', '10', '7'], ans: 2 },
+      { v: '➕', hi: '3 + 2 कितना होता है?', en: 'What is 3 + 2?', opts: ['4', '6', '5', '3'], ans: 2 },
+      { v: '➖', hi: '7 - 3 कितना होता है?', en: 'What is 7 - 3?', opts: ['4', '5', '3', '2'], ans: 0 }
+    ];
+
+    function toggleLang() {
+      lang = lang === 'hi' ? 'en' : 'hi';
+      if (document.getElementById('quiz-screen').style.display !== 'none') renderQ();
+    }
+
+    function speakQuestion() {
+      if ('speechSynthesis' in window) {
+        const msg = new SpeechSynthesisUtterance(questions[idx][lang]);
+        msg.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+        window.speechSynthesis.speak(msg);
+      }
+    }
+
+    function startQuiz() {
+      idx = 0; score = 0;
+      document.getElementById('home-screen').style.display = 'none';
+      document.getElementById('cert-screen').style.display = 'none';
+      document.getElementById('quiz-screen').style.display = 'block';
+      renderQ();
+    }
+
+    function renderQ() {
+      const q = questions[idx];
+      document.getElementById('score').innerText = score;
+      document.getElementById('q-num').innerText = idx + 1;
+      document.getElementById('q-visual').innerText = q.v;
+      document.getElementById('q-text').innerText = q[lang];
+      document.getElementById('feedback').innerText = '';
+      const box = document.getElementById('options-box');
+      box.innerHTML = '';
+      q.opts.forEach((opt, i) => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn';
+        b.innerText = opt;
+        b.onclick = () => checkAns(i);
+        box.appendChild(b);
+      });
+      speakQuestion();
+    }
+
+    function checkAns(choice) {
+      if (choice === questions[idx].ans) {
+        score += 20;
+        document.getElementById('feedback').innerText = lang === 'hi' ? '✅ शाबाश! बिल्कुल सही।' : '✅ Great job! Correct.';
+        setTimeout(() => {
+          idx++;
+          if (idx < questions.length) renderQ();
+          else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('cert-screen').style.display = 'block';
+            document.getElementById('final-score').innerText = score;
+          }
+        }, 700);
+      } else {
+        document.getElementById('feedback').innerText = lang === 'hi' ? '❌ फिर से कोशिश करें!' : '❌ Try again!';
+      }
+    }
+  </script>
+</body>
+</html>
